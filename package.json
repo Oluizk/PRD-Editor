@@ -1,0 +1,99 @@
+{
+  "name": "prdeditor",
+  "version": "0.2.0",
+  "description": "PRD Editor: editor markdown leve com modos WYSIWYG (TipTap) e raw, abas e estilo bloco de notas.",
+  "main": "dist-electron/main.js",
+  "author": "PRD Editor",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run make-icon && vue-tsc --noEmit && vite build && electron-builder",
+    "build:dir": "npm run make-icon && vue-tsc --noEmit && vite build && electron-builder --dir",
+    "make-icon": "node scripts/make-icon.mjs",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.16.0",
+    "@tiptap/extension-code-block-lowlight": "^2.10.3",
+    "@tiptap/extension-link": "^2.10.3",
+    "@tiptap/extension-placeholder": "^2.10.3",
+    "@tiptap/extension-task-item": "^2.10.3",
+    "@tiptap/extension-task-list": "^2.10.3",
+    "@tiptap/pm": "^2.10.3",
+    "@tiptap/starter-kit": "^2.10.3",
+    "@tiptap/suggestion": "^2.10.3",
+    "@tiptap/vue-3": "^2.10.3",
+    "fuse.js": "^7.0.0",
+    "lowlight": "^3.3.0",
+    "marked": "^15.0.0",
+    "pinia": "^2.3.0",
+    "tippy.js": "^6.3.7",
+    "tiptap-markdown": "^0.8.10",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vite-plugin-electron": "^0.29.0",
+    "vite-plugin-electron-renderer": "^0.14.6",
+    "vue-tsc": "^2.1.10"
+  },
+  "build": {
+    "appId": "com.prdeditor.app",
+    "productName": "PRD Editor",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PRD Editor",
+      "uninstallDisplayName": "PRD Editor",
+      "menuCategory": "PRD Editor",
+      "artifactName": "PRD-Editor-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "PRD-Editor-Portable-${version}.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "md",
+        "name": "Markdown",
+        "role": "Editor"
+      },
+      {
+        "ext": "markdown",
+        "name": "Markdown",
+        "role": "Editor"
+      }
+    ]
+  }
+}

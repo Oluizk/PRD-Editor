@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Pencil, Code } from '@lucide/vue'
+import { useTabsStore } from '@/stores/tabs'
+import { useSettingsStore } from '@/stores/settings'
+import { useI18n } from '@/i18n'
+
+const tabs = useTabsStore()
+const settings = useSettingsStore()
+const { t } = useI18n()
+
+const active = computed(() => tabs.activeTab)
+
+const stats = computed(() => {
+  const content = active.value?.content ?? ''
+  const lines = content.length === 0 ? 1 : content.split(/\n/).length
+  const chars = content.length
+  const words = content.trim().length === 0 ? 0 : content.trim().split(/\s+/).length
+  return { lines, chars, words }
+})
+
+function setMode(mode: 'rich' | 'markdown') {
+  if (!active.value) return
+  tabs.setMode(active.value.id, mode)
+}
+</script>
+
+<template>
+  <footer class="statusbar no-drag">
+    <span class="statusbar__item">{{ t('status.lines') }} {{ stats.lines }}</span>
+    <span class="statusbar__item">{{ t('status.words') }} {{ stats.words }}</span>
+    <span class="statusbar__item">{{ t('status.chars') }} {{ stats.chars }}</span>
+    <span class="statusbar__spacer"></span>
+    <span class="statusbar__zoom">
+      <button class="statusbar__btn" type="button" @click="settings.decreaseFont" aria-label="Diminuir fonte">−</button>
+      <button class="statusbar__btn" type="button" @click="settings.resetFont" :title="`Fonte: ${settings.fontSize}px`">{{ settings.fontSize }}</button>
+      <button class="statusbar__btn" type="button" @click="settings.increaseFont" aria-label="Aumentar fonte">+</button>
+    </span>
+    <div class="statusbar__seg" role="tablist" aria-label="Modo de edição">
+      <button
+        type="button"
+        class="statusbar__mode"
+        :class="{ 'is-active': active?.mode === 'rich' }"
+        :aria-pressed="active?.mode === 'rich'"
+        @click="setMode('rich')"
+        title="Modo Visual (Ctrl+E)"
+      >
+        <Pencil :size="12" :stroke-width="1.75" />
+        <span>{{ t('editor.mode.rich') }}</span>
+      </button>
+      <button
+        type="button"
+        class="statusbar__mode"
+        :class="{ 'is-active': active?.mode === 'markdown' }"
+        :aria-pressed="active?.mode === 'markdown'"
+        @click="setMode('markdown')"
+        title="Modo Markdown (Ctrl+M)"
+      >
+        <Code :size="12" :stroke-width="1.75" />
+        <span>{{ t('editor.mode.markdown') }}</span>
+      </button>
+    </div>
+  </footer>
+</template>
