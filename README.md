@@ -106,10 +106,6 @@ PRs são bem-vindos! Para mudanças maiores, abra uma issue primeiro descrevendo
 4. Push (`git push origin feat/minha-feature`)
 5. Abra um Pull Request
 
-## 📝 Licença
-
-XD
-
 ---
 
 <div align="center">
