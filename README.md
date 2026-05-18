@@ -45,6 +45,26 @@ Baixe o instalador (NSIS) ou a versão portable em [Releases](../../releases).
 
 > Suporte oficial: **Windows 10 / 11**. Linux e macOS funcionam a partir do código-fonte (ver abaixo).
 
+### ⚠️ Aviso do SmartScreen
+
+Ao abrir o `.exe` pela primeira vez o Windows pode mostrar:
+
+> **"O Windows protegeu o computador"** — Fornecedor desconhecido
+
+Isso acontece porque o instalador **ainda não é assinado digitalmente** (um certificado de Code Signing custa ~US$ 200–500/ano e o projeto é open-source mantido por um único desenvolvedor). **Não é vírus**, é apenas reputação inexistente no Microsoft SmartScreen.
+
+Para continuar, clique em **Mais informações → Executar assim mesmo**.
+
+Se quiser conferir a integridade do download, compare o hash SHA-256:
+
+```powershell
+Get-FileHash .\PRD-Editor-Setup-0.2.0.exe -Algorithm SHA256
+```
+
+Os hashes oficiais estão publicados em cada [Release](../../releases). Em caso de divergência, **não execute** e abra uma issue.
+
+> 💡 **Dica**: A versão **Portable** geralmente não dispara o SmartScreen — escolha-a se preferir evitar o aviso.
+
 ## 🛠️ Rodando o código
 
 ```bash
