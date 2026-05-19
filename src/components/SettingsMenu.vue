@@ -18,8 +18,10 @@ import {
   Languages,
   PanelBottom,
   Power,
-  KeyRound
+  KeyRound,
+  Sparkles
 } from '@lucide/vue'
+import AiPanel from './AiPanel.vue'
 import { useSettingsStore, type ThemePreference } from '@/stores/settings'
 import { useTabsStore, type Tab } from '@/stores/tabs'
 import { useFileActions } from '@/composables/useFileActions'
@@ -44,6 +46,7 @@ const appConfig = ref<{ backgroundMode: boolean; autoLaunch: boolean; hotkey: st
 })
 
 const hotkeyDraft = ref('Alt+N')
+const aiOpen = ref(false)
 
 async function loadAppConfig() {
   try {
@@ -217,6 +220,18 @@ onUnmounted(() => {
 
         <div class="settings__sep" role="separator"></div>
 
+        <button
+          class="settings__item"
+          type="button"
+          role="menuitem"
+          @click="() => { aiOpen = true; close() }"
+        >
+          <Sparkles :size="15" :stroke-width="1.75" />
+          <span>{{ t('menu.ai') }}</span>
+        </button>
+
+        <div class="settings__sep" role="separator"></div>
+
         <div class="settings__label">{{ t('menu.theme') }}</div>
         <button class="settings__item" type="button" role="menuitemradio" :aria-checked="settings.theme === 'system'" @click="setTheme('system')">
           <Monitor :size="15" :stroke-width="1.75" />
@@ -314,5 +329,6 @@ onUnmounted(() => {
         </div>
       </div>
     </Teleport>
+    <AiPanel v-if="aiOpen" @close="aiOpen = false" />
   </div>
 </template>

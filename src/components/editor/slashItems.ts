@@ -9,7 +9,9 @@ import {
   ListChecks,
   Quote,
   Code2,
-  Minus
+  Minus,
+  Image as ImageIcon,
+  Sparkles
 } from '@lucide/vue'
 import type { Component } from 'vue'
 
@@ -121,6 +123,53 @@ export const blockItems: BlockItem[] = [
     icon: Minus,
     apply: (editor) => {
       editor.chain().focus().setHorizontalRule().run()
+    }
+  },
+  {
+    id: 'image-local',
+    title: 'Imagem local',
+    description: 'Escolher imagem do disco e incorporá-la.',
+    keywords: ['image', 'imagem', 'figura', 'foto', 'local', 'arquivo'],
+    icon: ImageIcon,
+    apply: async (editor) => {
+      try {
+        const res = await window.prd.file.pickImage()
+        if (res?.url) {
+          editor.chain().focus().insertContent(`![](${res.url})`).run()
+        }
+      } catch (err) {
+        console.error('Falha ao escolher imagem', err)
+      }
+    }
+  },
+  {
+    id: 'image-url',
+    title: 'Imagem por URL',
+    description: 'Inserir imagem a partir de URL pública.',
+    keywords: ['image', 'imagem', 'url', 'link'],
+    icon: ImageIcon,
+    apply: (editor) => {
+      const url = window.prompt('URL da imagem:')
+      if (url && url.trim()) {
+        editor.chain().focus().insertContent(`![](${url.trim()})`).run()
+      }
+    }
+  },
+  {
+    id: 'ai-continue',
+    title: 'IA: continuar parágrafo',
+    description: 'Pede à IA para continuar a escrever a partir daqui.',
+    keywords: ['ia', 'ai', 'gpt', 'continue', 'continuar'],
+    icon: Sparkles,
+    apply: async (editor) => {
+      const text = (editor.storage.markdown as { getMarkdown?: () => string } | undefined)?.getMarkdown?.() ?? ''
+      const prompt = `Continue o documento abaixo em markdown, mantendo o estilo. Responda somente com a continuação, sem repetir o que já existe.\n\n---\n${text}\n---`
+      const res = await window.prd.ai.complete({ prompt })
+      if (res.ok && res.text) {
+        editor.chain().focus().insertContent(res.text).run()
+      } else if (res.error) {
+        window.alert(res.error)
+      }
     }
   }
 ]

@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, dialog, Menu, shell, Tray, nativeImage, globalShortcut } from 'electron'
-import { fileURLToPath } from 'node:url'
+import { app, BrowserWindow, ipcMain, dialog, Menu, shell, Tray, nativeImage, globalShortcut, protocol, net, safeStorage } from 'electron'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { spawn, execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { marked } from 'marked'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -68,6 +70,9 @@ function registerHotkey(accelerator: string) {
     if (!accelerator) return
     const ok = globalShortcut.register(accelerator, () => {
       showOrCreateWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('app:new-tab')
+      }
     })
     if (!ok) console.warn('Falha ao registrar atalho global', accelerator)
   } catch (err) {
@@ -212,9 +217,34 @@ if (!gotLock) {
     }
   })
 
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'prd-image',
+      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true }
+    }
+  ])
+
   app.whenReady().then(async () => {
     cachedConfig = await loadConfig()
     openOnReady.push(...captureFileArgs(process.argv))
+
+    try {
+      protocol.handle('prd-image', async (request) => {
+        try {
+          const url = new URL(request.url)
+          // url.pathname is `/<encoded absolute path>` (e.g. `/C:/Users/.../img.png`)
+          let raw = decodeURI(url.pathname)
+          if (raw.startsWith('/')) raw = raw.slice(1)
+          const absPath = path.normalize(raw)
+          return net.fetch(pathToFileURL(absPath).toString())
+        } catch (err) {
+          console.error('prd-image protocol error', err)
+          return new Response('Not Found', { status: 404 })
+        }
+      })
+    } catch (err) {
+      console.error('Falha ao registrar protocolo prd-image', err)
+    }
 
     const startedAtLogin = process.argv.includes('--background')
 
@@ -442,6 +472,300 @@ function escapeHtml(s: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 }
+
+// ===== Open With external editors =====
+interface ExternalEditor {
+  id: string
+  name: string
+  paths: string[]
+}
+
+const EXTERNAL_EDITORS: ExternalEditor[] = [
+  {
+    id: 'vscode',
+    name: 'Visual Studio Code',
+    paths: [
+      path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe'),
+      'C:\\Program Files\\Microsoft VS Code\\Code.exe',
+      'C:\\Program Files (x86)\\Microsoft VS Code\\Code.exe'
+    ]
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    paths: [
+      path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'cursor', 'Cursor.exe'),
+      path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Cursor', 'Cursor.exe')
+    ]
+  },
+  {
+    id: 'notepad',
+    name: 'Notepad',
+    paths: ['C:\\Windows\\System32\\notepad.exe', 'C:\\Windows\\notepad.exe']
+  },
+  {
+    id: 'notepadpp',
+    name: 'Notepad++',
+    paths: [
+      'C:\\Program Files\\Notepad++\\notepad++.exe',
+      'C:\\Program Files (x86)\\Notepad++\\notepad++.exe'
+    ]
+  },
+  {
+    id: 'claude',
+    name: 'Claude CLI',
+    paths: [
+      path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Claude', 'Claude.exe'),
+      path.join(process.env.APPDATA ?? '', 'npm', 'claude.cmd'),
+      path.join(process.env.APPDATA ?? '', 'npm', 'claude.exe')
+    ]
+  }
+]
+
+function findEditor(id: string): string | null {
+  const def = EXTERNAL_EDITORS.find((e) => e.id === id)
+  if (!def) return null
+  for (const candidate of def.paths) {
+    if (candidate && existsSync(candidate)) return candidate
+  }
+  return null
+}
+
+ipcMain.handle('app:detect-editors', async () => {
+  return EXTERNAL_EDITORS.map((def) => ({
+    id: def.id,
+    name: def.name,
+    available: !!findEditor(def.id)
+  }))
+})
+
+ipcMain.handle(
+  'file:open-with',
+  async (_e, payload: { editor: string; path: string }): Promise<{ ok: boolean; error?: string }> => {
+    if (!payload?.path) return { ok: false, error: 'Caminho inválido' }
+    const exe = findEditor(payload.editor)
+    if (!exe) return { ok: false, error: 'Editor não encontrado' }
+    try {
+      const child = spawn(exe, [payload.path], { detached: true, stdio: 'ignore' })
+      child.on('error', (err) => console.error('Falha ao abrir editor', err))
+      child.unref()
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, error: (err as Error).message }
+    }
+  }
+)
+
+// ===== Image import =====
+function imagesDir(): string {
+  return path.join(app.getPath('userData'), 'images')
+}
+
+async function ensureImagesDir(): Promise<string> {
+  const dir = imagesDir()
+  await fs.mkdir(dir, { recursive: true })
+  return dir
+}
+
+function imageUrlFor(absPath: string): string {
+  const normalized = absPath.replace(/\\/g, '/')
+  return 'prd-image://local/' + encodeURI(normalized)
+}
+
+ipcMain.handle('image:import', async (_e, sourcePath: string): Promise<{ url: string; relative: string | null } | null> => {
+  try {
+    if (!sourcePath || !existsSync(sourcePath)) return null
+    const dir = await ensureImagesDir()
+    const ext = path.extname(sourcePath) || '.png'
+    const name = `img-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`
+    const dest = path.join(dir, name)
+    await fs.copyFile(sourcePath, dest)
+    return { url: imageUrlFor(dest), relative: null }
+  } catch (err) {
+    console.error('image:import falhou', err)
+    return null
+  }
+})
+
+ipcMain.handle('image:pick', async (): Promise<{ url: string; relative: string | null } | null> => {
+  if (!mainWindow) return null
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Inserir imagem',
+    properties: ['openFile'],
+    filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'] }]
+  })
+  if (result.canceled || !result.filePaths.length) return null
+  return await new Promise((resolve) => {
+    ipcMain.emit('image:import', { sender: { send: () => {} } }, result.filePaths[0])
+    // fallback: just call directly
+    ;(async () => {
+      try {
+        const dir = await ensureImagesDir()
+        const src = result.filePaths[0]
+        const ext = path.extname(src) || '.png'
+        const name = `img-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`
+        const dest = path.join(dir, name)
+        await fs.copyFile(src, dest)
+        resolve({ url: imageUrlFor(dest), relative: null })
+      } catch (err) {
+        console.error('image:pick falhou', err)
+        resolve(null)
+      }
+    })()
+  })
+})
+
+ipcMain.handle(
+  'image:import-data',
+  async (_e, payload: { data: ArrayBuffer; ext: string }): Promise<{ url: string; relative: string | null } | null> => {
+    try {
+      const dir = await ensureImagesDir()
+      const ext = payload.ext || '.png'
+      const safeExt = ext.startsWith('.') ? ext : '.' + ext
+      const name = `img-${Date.now()}-${randomUUID().slice(0, 8)}${safeExt}`
+      const dest = path.join(dir, name)
+      await fs.writeFile(dest, Buffer.from(payload.data))
+      return { url: imageUrlFor(dest), relative: null }
+    } catch (err) {
+      console.error('image:import-data falhou', err)
+      return null
+    }
+  }
+)
+
+// ===== AI config =====
+interface AiSettings {
+  endpoint: string
+  apiKey: string
+  model: string
+}
+
+const AI_FILE = path.join(app.getPath('userData'), 'ai-config.json')
+
+async function loadAiSettings(): Promise<AiSettings> {
+  try {
+    const raw = await fs.readFile(AI_FILE, 'utf-8')
+    const parsed = JSON.parse(raw) as { endpoint?: string; apiKey?: string; model?: string }
+    let apiKey = ''
+    if (parsed.apiKey) {
+      try {
+        if (safeStorage.isEncryptionAvailable() && parsed.apiKey.startsWith('enc:')) {
+          apiKey = safeStorage.decryptString(Buffer.from(parsed.apiKey.slice(4), 'base64'))
+        } else if (!parsed.apiKey.startsWith('enc:')) {
+          apiKey = parsed.apiKey
+        }
+      } catch {
+        apiKey = ''
+      }
+    }
+    return {
+      endpoint: parsed.endpoint ?? 'https://api.openai.com/v1/chat/completions',
+      apiKey,
+      model: parsed.model ?? 'gpt-4o-mini'
+    }
+  } catch {
+    return {
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      apiKey: '',
+      model: 'gpt-4o-mini'
+    }
+  }
+}
+
+async function saveAiSettings(s: AiSettings): Promise<void> {
+  const out: { endpoint: string; apiKey: string; model: string } = {
+    endpoint: s.endpoint,
+    apiKey: '',
+    model: s.model
+  }
+  if (s.apiKey) {
+    if (safeStorage.isEncryptionAvailable()) {
+      out.apiKey = 'enc:' + safeStorage.encryptString(s.apiKey).toString('base64')
+    } else {
+      out.apiKey = s.apiKey
+    }
+  }
+  await fs.writeFile(AI_FILE, JSON.stringify(out, null, 2), 'utf-8')
+}
+
+ipcMain.handle('ai:get-settings', async () => {
+  return await loadAiSettings()
+})
+
+ipcMain.handle('ai:save-settings', async (_e, settings: AiSettings) => {
+  await saveAiSettings(settings)
+  return true
+})
+
+ipcMain.handle(
+  'ai:complete',
+  async (_e, payload: { prompt: string; system?: string }): Promise<{ ok: boolean; text?: string; error?: string }> => {
+    const settings = await loadAiSettings()
+    if (!settings.apiKey) return { ok: false, error: 'Configure a chave de API em Preferências.' }
+    try {
+      const body = JSON.stringify({
+        model: settings.model,
+        messages: [
+          { role: 'system', content: payload.system ?? 'Você é um assistente de escrita técnica em markdown.' },
+          { role: 'user', content: payload.prompt }
+        ],
+        temperature: 0.4
+      })
+      const res = await fetch(settings.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${settings.apiKey}`
+        },
+        body
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        return { ok: false, error: `HTTP ${res.status}: ${text.slice(0, 200)}` }
+      }
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>
+      }
+      const text = data.choices?.[0]?.message?.content ?? ''
+      return { ok: true, text }
+    } catch (err) {
+      return { ok: false, error: (err as Error).message }
+    }
+  }
+)
+
+// ===== Git status =====
+function runGit(cwd: string, args: string[], timeoutMs = 1500): Promise<string> {
+  return new Promise((resolve) => {
+    execFile('git', args, { cwd, timeout: timeoutMs, windowsHide: true }, (err, stdout) => {
+      if (err) return resolve('')
+      resolve(stdout.toString())
+    })
+  })
+}
+
+ipcMain.handle(
+  'git:status',
+  async (_e, filePath: string): Promise<{ branch: string | null; dirty: boolean; tracked: boolean } | null> => {
+    try {
+      if (!filePath) return null
+      const dir = path.dirname(filePath)
+      if (!existsSync(dir)) return null
+      const branch = (await runGit(dir, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
+      if (!branch) return null
+      const lsOut = (await runGit(dir, ['ls-files', '--error-unmatch', filePath])).trim()
+      const tracked = !!lsOut
+      let dirty = false
+      if (tracked) {
+        const statusOut = await runGit(dir, ['status', '--porcelain', '--', filePath])
+        dirty = statusOut.trim().length > 0
+      }
+      return { branch, dirty, tracked }
+    } catch {
+      return null
+    }
+  }
+)
 
 ipcMain.handle(
   'export:dialog',

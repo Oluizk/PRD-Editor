@@ -29,7 +29,24 @@ const api = {
       const handler = (_e: unknown, paths: string[]) => cb(paths)
       ipcRenderer.on('files:open-paths', handler)
       return () => ipcRenderer.removeListener('files:open-paths', handler)
-    }
+    },
+    onNewTabRequest: (cb: () => void) => {
+      const handler = () => cb()
+      ipcRenderer.on('app:new-tab', handler)
+      return () => ipcRenderer.removeListener('app:new-tab', handler)
+    },
+    openWith: (payload: { editor: string; path: string }) =>
+      ipcRenderer.invoke('file:open-with', payload) as Promise<{ ok: boolean; error?: string }>,
+    detectExternalEditors: () =>
+      ipcRenderer.invoke('app:detect-editors') as Promise<
+        Array<{ id: string; name: string; available: boolean }>
+      >,
+    importImage: (sourcePath: string) =>
+      ipcRenderer.invoke('image:import', sourcePath) as Promise<{ url: string; relative: string | null } | null>,
+    pickImage: () =>
+      ipcRenderer.invoke('image:pick') as Promise<{ url: string; relative: string | null } | null>,
+    importImageData: (payload: { data: ArrayBuffer; ext: string }) =>
+      ipcRenderer.invoke('image:import-data', payload) as Promise<{ url: string; relative: string | null } | null>
   },
   exporter: {
     save: (payload: { content: string; defaultName: string }) =>
@@ -53,6 +70,20 @@ const api = {
   session: {
     load: () => ipcRenderer.invoke('session:load') as Promise<unknown>,
     save: (payload: unknown) => ipcRenderer.invoke('session:save', payload) as Promise<boolean>
+  },
+  ai: {
+    getSettings: () =>
+      ipcRenderer.invoke('ai:get-settings') as Promise<{ endpoint: string; apiKey: string; model: string }>,
+    saveSettings: (s: { endpoint: string; apiKey: string; model: string }) =>
+      ipcRenderer.invoke('ai:save-settings', s) as Promise<boolean>,
+    complete: (payload: { prompt: string; system?: string }) =>
+      ipcRenderer.invoke('ai:complete', payload) as Promise<{ ok: boolean; text?: string; error?: string }>
+  },
+  git: {
+    status: (filePath: string) =>
+      ipcRenderer.invoke('git:status', filePath) as Promise<
+        { branch: string | null; dirty: boolean; tracked: boolean } | null
+      >
   }
 }
 
