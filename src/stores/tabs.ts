@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useSettingsStore } from './settings'
 import type { EditorMode } from '@/types/editor'
-import { useI18n } from '@/i18n'
 
 export type { EditorMode }
 
@@ -134,8 +133,7 @@ export const useTabsStore = defineStore('tabs', () => {
 
   function newTab() {
     const settings = useSettingsStore()
-    const { t } = useI18n()
-    const initial = settings.firstLineAsTitle ? `# ${t('app.defaultHeading')}\n` : ''
+    const initial = settings.firstLineAsTitle ? `# ` : ''
     const tab = createBlankTab(defaultMode.value, initial)
     tabs.value.push(tab)
     activeId.value = tab.id
