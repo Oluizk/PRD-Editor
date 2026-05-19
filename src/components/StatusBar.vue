@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Pencil, Code } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { Pencil, Code, FileCode2, GitBranch } from '@lucide/vue'
 import { useTabsStore } from '@/stores/tabs'
 import { useSettingsStore } from '@/stores/settings'
 import { useI18n } from '@/i18n'
@@ -11,6 +11,37 @@ const { t } = useI18n()
 
 const active = computed(() => tabs.activeTab)
 
+const gitInfo = ref<{ branch: string | null; dirty: boolean; tracked: boolean } | null>(null)
+
+watch(
+  () => active.value?.filePath,
+  async (filePath) => {
+    if (!filePath || !window.prd?.git) {
+      gitInfo.value = null
+      return
+    }
+    try {
+      gitInfo.value = await window.prd.git.status(filePath)
+    } catch {
+      gitInfo.value = null
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  () => active.value?.savedContent,
+  async () => {
+    const path = active.value?.filePath
+    if (!path || !window.prd?.git) return
+    try {
+      gitInfo.value = await window.prd.git.status(path)
+    } catch {
+      gitInfo.value = null
+    }
+  }
+)
+
 const stats = computed(() => {
   const content = active.value?.content ?? ''
   const lines = content.length === 0 ? 1 : content.split(/\n/).length
@@ -19,7 +50,7 @@ const stats = computed(() => {
   return { lines, chars, words }
 })
 
-function setMode(mode: 'rich' | 'markdown') {
+function setMode(mode: 'rich' | 'markdown' | 'code') {
   if (!active.value) return
   tabs.setMode(active.value.id, mode)
 }
@@ -27,6 +58,11 @@ function setMode(mode: 'rich' | 'markdown') {
 
 <template>
   <footer class="statusbar no-drag">
+    <span v-if="gitInfo?.branch" class="statusbar__item statusbar__git" :title="t('status.branch')">
+      <GitBranch :size="12" :stroke-width="1.75" />
+      <span>{{ gitInfo.branch }}</span>
+      <span v-if="gitInfo.dirty" class="statusbar__git-dot" aria-hidden="true"></span>
+    </span>
     <span class="statusbar__item">{{ t('status.lines') }} {{ stats.lines }}</span>
     <span class="statusbar__item">{{ t('status.words') }} {{ stats.words }}</span>
     <span class="statusbar__item">{{ t('status.chars') }} {{ stats.chars }}</span>
@@ -58,6 +94,17 @@ function setMode(mode: 'rich' | 'markdown') {
       >
         <Code :size="12" :stroke-width="1.75" />
         <span>{{ t('editor.mode.markdown') }}</span>
+      </button>
+      <button
+        type="button"
+        class="statusbar__mode"
+        :class="{ 'is-active': active?.mode === 'code' }"
+        :aria-pressed="active?.mode === 'code'"
+        @click="setMode('code')"
+        title="Modo Code (Ctrl+K)"
+      >
+        <FileCode2 :size="12" :stroke-width="1.75" />
+        <span>{{ t('editor.mode.code') }}</span>
       </button>
     </div>
   </footer>

@@ -27,6 +27,16 @@ function onUpdate(value: string) {
         @update:model-value="onUpdate"
       />
       <MarkdownEditor
+        v-else-if="active.mode === 'code'"
+        :key="active.id + ':code'"
+        :model-value="active.content"
+        :font-size="settings.fontSize"
+        :word-wrap="settings.wordWrap"
+        :show-line-numbers="true"
+        :code-mode="true"
+        @update:model-value="onUpdate"
+      />
+      <MarkdownEditor
         v-else
         :key="active.id + ':md'"
         :model-value="active.content"

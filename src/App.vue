@@ -22,6 +22,7 @@ watch(
 )
 
 let offOpen: (() => void) | null = null
+let offNewTab: (() => void) | null = null
 
 async function onKey(event: KeyboardEvent) {
   if (event.key === 'F2') {
@@ -37,7 +38,7 @@ async function onKey(event: KeyboardEvent) {
   if (!ctrl) return
   const key = event.key.toLowerCase()
 
-  if (key === 't') {
+  if (key === 't' || key === 'n') {
     event.preventDefault()
     tabs.newTab()
   } else if (key === 'w') {
@@ -61,6 +62,9 @@ async function onKey(event: KeyboardEvent) {
   } else if (key === 'm') {
     event.preventDefault()
     if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'markdown')
+  } else if (key === 'k') {
+    event.preventDefault()
+    if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'code')
   } else if (key === 'tab') {
     event.preventDefault()
     const idx = tabs.tabs.findIndex((t) => t.id === tabs.activeId)
@@ -84,11 +88,15 @@ onMounted(() => {
   offOpen = window.prd.file.onOpenPaths((paths) => {
     paths.forEach(openPath)
   })
+  offNewTab = window.prd.file.onNewTabRequest(() => {
+    tabs.newTab()
+  })
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
   offOpen?.()
+  offNewTab?.()
 })
 </script>
 

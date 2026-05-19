@@ -1,1 +1,1 @@
-export type EditorMode = 'rich' | 'markdown'
+export type EditorMode = 'rich' | 'markdown' | 'code'
