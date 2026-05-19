@@ -1,6 +1,6 @@
 {
   "name": "prdeditor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "PRD Editor: editor markdown leve com modos WYSIWYG (TipTap) e raw, abas e estilo bloco de notas.",
   "main": "dist-electron/main.js",
   "author": "PRD Editor",
@@ -73,12 +73,17 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "allowElevation": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "shortcutName": "PRD Editor",
       "uninstallDisplayName": "PRD Editor",
       "menuCategory": "PRD Editor",
-      "artifactName": "PRD-Editor-Setup-${version}.${ext}"
+      "artifactName": "PRD-Editor-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "differentialPackage": true
     },
     "portable": {
       "artifactName": "PRD-Editor-Portable-${version}.${ext}"
@@ -86,13 +91,24 @@
     "fileAssociations": [
       {
         "ext": "md",
-        "name": "Markdown",
-        "role": "Editor"
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor",
+        "icon": "build/icon.png"
       },
       {
         "ext": "markdown",
-        "name": "Markdown",
-        "role": "Editor"
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor",
+        "icon": "build/icon.png"
+      },
+      {
+        "ext": "txt",
+        "name": "Text File",
+        "description": "Text File",
+        "role": "Editor",
+        "icon": "build/icon.png"
       }
     ]
   }
