@@ -24,7 +24,7 @@
 
 ## 🚀 Recursos
 
-- **Dois modos** de edição (Visual TipTap / Markdown raw) alternáveis por aba.
+- **Três modos** de edição: **Visual** (TipTap WYSIWYG), **Markdown** (texto raw) e **Code** (editor estilo VSCode com gutter, current-line highlight, auto-pair `()[]{}` e indent inteligente com Tab/Shift+Tab).
 - **Multi-aba** com:
   - Reordenar arrastando
   - Fixar (pin) via botão direito — abas fixas ficam à esquerda e nunca são fechadas em "fechar outras / todas"
@@ -38,6 +38,10 @@
 - **Iniciar com o Windows** (opcional, só ativável quando o modo segundo plano estiver ligado).
 - **Associação de arquivos** `.md` / `.markdown` no instalador; clique duplo abre na mesma instância.
 - **Frameless window** com controles próprios (minimizar / maximizar / fechar).
+- **Imagens locais**: arraste e solte ou cole (Ctrl+V) — o app copia para o `userData` e serve via protocolo seguro `prd-image://`.
+- **Integração com IA** (opcional): configure endpoint compatível com OpenAI (incluindo locais) em **Preferências → Assistente IA**. Use o item de slash `/ia` no modo Visual para continuar parágrafos.
+- **Git status** na status bar quando o arquivo está dentro de um repositório.
+- **Abrir com…**: detecta VSCode, Cursor, Notepad, Notepad++ e Claude — disponível no menu de contexto da aba.
 
 ## 📥 Instalação
 
@@ -80,7 +84,7 @@ npm run build:dir # gera apenas a pasta unpacked (sem instalador)
 
 | Ação | Atalho |
 | --- | --- |
-| Nova aba | `Ctrl+T` |
+| Nova aba | `Ctrl+T` ou `Ctrl+N` |
 | Fechar aba | `Ctrl+W` |
 | Abrir arquivo | `Ctrl+O` |
 | Salvar | `Ctrl+S` |
@@ -89,6 +93,7 @@ npm run build:dir # gera apenas a pasta unpacked (sem instalador)
 | Renomear aba | `F2` |
 | Modo Visual | `Ctrl+E` |
 | Modo Markdown | `Ctrl+M` |
+| Modo Code | `Ctrl+K` |
 | Próxima / anterior aba | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Zoom de fonte | `Ctrl++` / `Ctrl+-` / `Ctrl+0` |
 | Menu de blocos (modo Visual) | `/` |
