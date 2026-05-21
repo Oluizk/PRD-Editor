@@ -1,6 +1,6 @@
 {
   "name": "prdeditor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "PRD Editor: editor markdown leve com modos WYSIWYG (TipTap) e raw, abas e estilo bloco de notas.",
   "main": "dist-electron/main.js",
   "author": "PRD Editor",

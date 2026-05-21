@@ -24,7 +24,7 @@ const defaults: PersistedSettings = {
   showLineNumbers: false,
   theme: 'system',
   firstLineAsTitle: true,
-  sidebarOpen: true,
+  sidebarOpen: false,
   formatOnSave: false
 }
 

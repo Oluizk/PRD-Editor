@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { Pencil, Code, FileCode2, GitBranch } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { Pencil, Code, FileCode2, GitBranch, ArrowUpCircle } from '@lucide/vue'
 import { useTabsStore } from '@/stores/tabs'
 import { useSettingsStore } from '@/stores/settings'
 import { useI18n } from '@/i18n'
@@ -12,6 +12,33 @@ const { t } = useI18n()
 const active = computed(() => tabs.activeTab)
 
 const gitInfo = ref<{ branch: string | null; dirty: boolean; tracked: boolean } | null>(null)
+
+interface UpdateInfo {
+  currentVersion: string
+  latestVersion: string | null
+  hasUpdate: boolean
+  url: string | null
+  name: string | null
+}
+const updateInfo = ref<UpdateInfo | null>(null)
+
+async function checkUpdate(force = false) {
+  if (!window.prd?.update) return
+  try {
+    updateInfo.value = await window.prd.update.check(force)
+  } catch {
+    updateInfo.value = null
+  }
+}
+
+async function onUpdateClick() {
+  if (!updateInfo.value?.url || !window.prd?.update) return
+  await window.prd.update.openExternal(updateInfo.value.url)
+}
+
+onMounted(() => {
+  setTimeout(() => checkUpdate(false), 2500)
+})
 
 watch(
   () => active.value?.filePath,
@@ -67,6 +94,17 @@ function setMode(mode: 'rich' | 'markdown' | 'code') {
     <span class="statusbar__item">{{ t('status.words') }} {{ stats.words }}</span>
     <span class="statusbar__item">{{ t('status.chars') }} {{ stats.chars }}</span>
     <span class="statusbar__spacer"></span>
+    <button
+      v-if="updateInfo?.hasUpdate"
+      class="statusbar__update"
+      type="button"
+      tabindex="-1"
+      :title="`Atualização disponível: ${updateInfo.name ?? updateInfo.latestVersion} (clique para abrir)`"
+      @click="onUpdateClick"
+    >
+      <ArrowUpCircle :size="12" :stroke-width="2" />
+      <span>UPDATE {{ updateInfo.latestVersion }}</span>
+    </button>
     <span class="statusbar__zoom">
       <button class="statusbar__btn" type="button" tabindex="-1" @click="settings.decreaseFont" aria-label="Diminuir fonte">−</button>
       <button class="statusbar__btn" type="button" tabindex="-1" @click="settings.resetFont" :title="`Fonte: ${settings.fontSize}px`">{{ settings.fontSize }}</button>

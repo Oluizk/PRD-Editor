@@ -780,6 +780,87 @@ ipcMain.handle('fs:dirname', async (_e, p: string): Promise<string> => {
   return path.dirname(p)
 })
 
+interface UpdateInfo {
+  currentVersion: string
+  latestVersion: string | null
+  hasUpdate: boolean
+  url: string | null
+  name: string | null
+  error?: string
+}
+
+let cachedUpdateInfo: { info: UpdateInfo; at: number } | null = null
+const UPDATE_TTL_MS = 30 * 60 * 1000
+
+function compareVersions(a: string, b: string): number {
+  const norm = (v: string) => v.replace(/^v/i, '').split(/[.+-]/).slice(0, 3).map((s) => Number.parseInt(s, 10) || 0)
+  const aa = norm(a)
+  const bb = norm(b)
+  for (let i = 0; i < 3; i++) {
+    const da = aa[i] ?? 0
+    const db = bb[i] ?? 0
+    if (da !== db) return da - db
+  }
+  return 0
+}
+
+ipcMain.handle('app:check-update', async (_e, force?: boolean): Promise<UpdateInfo> => {
+  const now = Date.now()
+  if (!force && cachedUpdateInfo && now - cachedUpdateInfo.at < UPDATE_TTL_MS) {
+    return cachedUpdateInfo.info
+  }
+  const currentVersion = app.getVersion()
+  try {
+    const res = await fetch('https://api.github.com/repos/Oluizk/PRD-Editor/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'PRD-Editor' }
+    })
+    if (!res.ok) {
+      const info: UpdateInfo = {
+        currentVersion,
+        latestVersion: null,
+        hasUpdate: false,
+        url: null,
+        name: null,
+        error: `HTTP ${res.status}`
+      }
+      cachedUpdateInfo = { info, at: now }
+      return info
+    }
+    const data = (await res.json()) as { tag_name?: string; html_url?: string; name?: string }
+    const latestVersion = data.tag_name ?? null
+    const info: UpdateInfo = {
+      currentVersion,
+      latestVersion,
+      hasUpdate: latestVersion ? compareVersions(latestVersion, currentVersion) > 0 : false,
+      url: data.html_url ?? null,
+      name: data.name ?? latestVersion ?? null
+    }
+    cachedUpdateInfo = { info, at: now }
+    return info
+  } catch (err) {
+    const info: UpdateInfo = {
+      currentVersion,
+      latestVersion: null,
+      hasUpdate: false,
+      url: null,
+      name: null,
+      error: (err as Error).message
+    }
+    cachedUpdateInfo = { info, at: now }
+    return info
+  }
+})
+
+ipcMain.handle('app:open-external', async (_e, url: string): Promise<boolean> => {
+  try {
+    await shell.openExternal(url)
+    return true
+  } catch (err) {
+    console.error('openExternal falhou', err)
+    return false
+  }
+})
+
 ipcMain.handle('fs:exists', async (_e, p: string): Promise<boolean> => {
   return existsSync(p)
 })

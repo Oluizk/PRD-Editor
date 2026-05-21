@@ -144,7 +144,7 @@ function close() {
         <FolderSearch :size="13" :stroke-width="1.75" />
       </button>
       <span class="file-tree__path" :title="root ?? ''">{{ root ? pathLabel(root) : 'Nenhuma pasta' }}</span>
-      <button class="file-tree__icon-btn" type="button" tabindex="-1" title="Fechar painel (Alt+B)" @click="close">
+      <button class="file-tree__icon-btn" type="button" tabindex="-1" title="Fechar painel (Ctrl+B)" @click="close">
         <X :size="13" :stroke-width="1.75" />
       </button>
     </div>

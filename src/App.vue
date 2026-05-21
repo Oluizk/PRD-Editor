@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import TitleBar from './components/TitleBar.vue'
 import EditorHost from './components/EditorHost.vue'
 import StatusBar from './components/StatusBar.vue'
+import CommandPalette from './components/CommandPalette.vue'
 import { useTabsStore, type Tab } from './stores/tabs'
 import { useSettingsStore } from './stores/settings'
 import { useFileActions } from './composables/useFileActions'
@@ -13,6 +14,7 @@ const { openDialog, openPath, save, saveAs, exportAs, closeTab } = useFileAction
 
 const titleBarRef = ref<InstanceType<typeof TitleBar> | null>(null)
 const editorHostRef = ref<InstanceType<typeof EditorHost> | null>(null)
+const paletteOpen = ref(false)
 
 async function maybeFormatBeforeSave() {
   const active = tabs.activeTab
@@ -63,15 +65,23 @@ async function onKey(event: KeyboardEvent) {
       if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'markdown')
       return
     }
-    if (key === 'b') {
-      event.preventDefault()
-      settings.sidebarOpen = !settings.sidebarOpen
-      return
-    }
   }
 
   const ctrl = event.ctrlKey || event.metaKey
   if (!ctrl) return
+
+  if (key === 'b' && !event.shiftKey && !event.altKey) {
+    event.preventDefault()
+    event.stopPropagation()
+    settings.sidebarOpen = !settings.sidebarOpen
+    return
+  }
+  if (key === 'p' && !event.shiftKey && !event.altKey) {
+    event.preventDefault()
+    event.stopPropagation()
+    paletteOpen.value = !paletteOpen.value
+    return
+  }
 
   if (key === 't' || key === 'n') {
     event.preventDefault()
@@ -125,7 +135,7 @@ async function onKey(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onKey, true)
   offOpen = window.prd.file.onOpenPaths((paths) => {
     paths.forEach(openPath)
   })
@@ -135,7 +145,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onKey, true)
   offOpen?.()
   offNewTab?.()
 })
@@ -146,5 +156,6 @@ onUnmounted(() => {
     <TitleBar ref="titleBarRef" />
     <EditorHost ref="editorHostRef" />
     <StatusBar />
+    <CommandPalette v-if="paletteOpen" @close="paletteOpen = false" />
   </div>
 </template>

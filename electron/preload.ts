@@ -67,6 +67,19 @@ const api = {
       }>,
     quit: () => ipcRenderer.invoke('app:quit')
   },
+  update: {
+    check: (force?: boolean) =>
+      ipcRenderer.invoke('app:check-update', force) as Promise<{
+        currentVersion: string
+        latestVersion: string | null
+        hasUpdate: boolean
+        url: string | null
+        name: string | null
+        error?: string
+      }>,
+    openExternal: (url: string) =>
+      ipcRenderer.invoke('app:open-external', url) as Promise<boolean>
+  },
   session: {
     load: () => ipcRenderer.invoke('session:load') as Promise<unknown>,
     save: (payload: unknown) => ipcRenderer.invoke('session:save', payload) as Promise<boolean>
