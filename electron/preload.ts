@@ -84,6 +84,16 @@ const api = {
       ipcRenderer.invoke('git:status', filePath) as Promise<
         { branch: string | null; dirty: boolean; tracked: boolean } | null
       >
+  },
+  fs: {
+    readDir: (dirPath: string) =>
+      ipcRenderer.invoke('fs:read-dir', dirPath) as Promise<{
+        ok: boolean
+        entries?: Array<{ name: string; path: string; isDir: boolean; isHidden: boolean }>
+        error?: string
+      }>,
+    dirname: (p: string) => ipcRenderer.invoke('fs:dirname', p) as Promise<string>,
+    exists: (p: string) => ipcRenderer.invoke('fs:exists', p) as Promise<boolean>
   }
 }
 

@@ -7,7 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src')
-    }
+    },
+    dedupe: ['@codemirror/state', '@codemirror/view', '@codemirror/language']
   },
   plugins: [
     vue(),

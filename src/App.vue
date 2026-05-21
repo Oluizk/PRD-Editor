@@ -12,6 +12,17 @@ const settings = useSettingsStore()
 const { openDialog, openPath, save, saveAs, exportAs, closeTab } = useFileActions()
 
 const titleBarRef = ref<InstanceType<typeof TitleBar> | null>(null)
+const editorHostRef = ref<InstanceType<typeof EditorHost> | null>(null)
+
+async function maybeFormatBeforeSave() {
+  const active = tabs.activeTab
+  if (!active || active.mode !== 'code' || !settings.formatOnSave) return
+  try {
+    await editorHostRef.value?.format?.()
+  } catch (err) {
+    console.error('Format on save falhou', err)
+  }
+}
 
 watch(
   () => settings.defaultMode,
@@ -34,9 +45,33 @@ async function onKey(event: KeyboardEvent) {
     return
   }
 
+  const key = event.key.toLowerCase()
+
+  if (event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey) {
+    if (key === 'c') {
+      event.preventDefault()
+      if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'code')
+      return
+    }
+    if (key === 'v') {
+      event.preventDefault()
+      if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'rich')
+      return
+    }
+    if (key === 'm') {
+      event.preventDefault()
+      if (tabs.activeTab) tabs.setMode(tabs.activeTab.id, 'markdown')
+      return
+    }
+    if (key === 'b') {
+      event.preventDefault()
+      settings.sidebarOpen = !settings.sidebarOpen
+      return
+    }
+  }
+
   const ctrl = event.ctrlKey || event.metaKey
   if (!ctrl) return
-  const key = event.key.toLowerCase()
 
   if (key === 't' || key === 'n') {
     event.preventDefault()
@@ -49,10 +84,16 @@ async function onKey(event: KeyboardEvent) {
     await openDialog()
   } else if (key === 's' && event.shiftKey) {
     event.preventDefault()
-    if (tabs.activeTab) await saveAs(tabs.activeTab)
+    if (tabs.activeTab) {
+      await maybeFormatBeforeSave()
+      await saveAs(tabs.activeTab)
+    }
   } else if (key === 's') {
     event.preventDefault()
-    if (tabs.activeTab) await save(tabs.activeTab)
+    if (tabs.activeTab) {
+      await maybeFormatBeforeSave()
+      await save(tabs.activeTab)
+    }
   } else if (key === 'e' && event.shiftKey) {
     event.preventDefault()
     if (tabs.activeTab) await exportAs(tabs.activeTab)
@@ -103,7 +144,7 @@ onUnmounted(() => {
 <template>
   <div class="app-shell">
     <TitleBar ref="titleBarRef" />
-    <EditorHost />
+    <EditorHost ref="editorHostRef" />
     <StatusBar />
   </div>
 </template>

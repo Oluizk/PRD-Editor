@@ -13,6 +13,8 @@ interface PersistedSettings {
   showLineNumbers: boolean
   theme: ThemePreference
   firstLineAsTitle: boolean
+  sidebarOpen: boolean
+  formatOnSave: boolean
 }
 
 const defaults: PersistedSettings = {
@@ -21,7 +23,9 @@ const defaults: PersistedSettings = {
   fontSize: 14,
   showLineNumbers: false,
   theme: 'system',
-  firstLineAsTitle: true
+  firstLineAsTitle: true,
+  sidebarOpen: true,
+  formatOnSave: false
 }
 
 function load(): PersistedSettings {
@@ -42,6 +46,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const showLineNumbers = ref<boolean>(initial.showLineNumbers)
   const theme = ref<ThemePreference>(initial.theme)
   const firstLineAsTitle = ref<boolean>(initial.firstLineAsTitle)
+  const sidebarOpen = ref<boolean>(initial.sidebarOpen)
+  const formatOnSave = ref<boolean>(initial.formatOnSave)
   const systemDark = ref(false)
 
   if (typeof window !== 'undefined') {
@@ -69,7 +75,7 @@ export const useSettingsStore = defineStore('settings', () => {
   )
 
   watch(
-    [defaultMode, wordWrap, fontSize, showLineNumbers, theme, firstLineAsTitle],
+    [defaultMode, wordWrap, fontSize, showLineNumbers, theme, firstLineAsTitle, sidebarOpen, formatOnSave],
     () => {
       const data: PersistedSettings = {
         defaultMode: defaultMode.value,
@@ -77,7 +83,9 @@ export const useSettingsStore = defineStore('settings', () => {
         fontSize: fontSize.value,
         showLineNumbers: showLineNumbers.value,
         theme: theme.value,
-        firstLineAsTitle: firstLineAsTitle.value
+        firstLineAsTitle: firstLineAsTitle.value,
+        sidebarOpen: sidebarOpen.value,
+        formatOnSave: formatOnSave.value
       }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
@@ -108,6 +116,8 @@ export const useSettingsStore = defineStore('settings', () => {
     showLineNumbers,
     theme,
     firstLineAsTitle,
+    sidebarOpen,
+    formatOnSave,
     effectiveTheme,
     increaseFont,
     decreaseFont,

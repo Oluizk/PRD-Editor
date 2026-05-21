@@ -68,18 +68,19 @@ function setMode(mode: 'rich' | 'markdown' | 'code') {
     <span class="statusbar__item">{{ t('status.chars') }} {{ stats.chars }}</span>
     <span class="statusbar__spacer"></span>
     <span class="statusbar__zoom">
-      <button class="statusbar__btn" type="button" @click="settings.decreaseFont" aria-label="Diminuir fonte">−</button>
-      <button class="statusbar__btn" type="button" @click="settings.resetFont" :title="`Fonte: ${settings.fontSize}px`">{{ settings.fontSize }}</button>
-      <button class="statusbar__btn" type="button" @click="settings.increaseFont" aria-label="Aumentar fonte">+</button>
+      <button class="statusbar__btn" type="button" tabindex="-1" @click="settings.decreaseFont" aria-label="Diminuir fonte">−</button>
+      <button class="statusbar__btn" type="button" tabindex="-1" @click="settings.resetFont" :title="`Fonte: ${settings.fontSize}px`">{{ settings.fontSize }}</button>
+      <button class="statusbar__btn" type="button" tabindex="-1" @click="settings.increaseFont" aria-label="Aumentar fonte">+</button>
     </span>
     <div class="statusbar__seg" role="tablist" aria-label="Modo de edição">
       <button
         type="button"
         class="statusbar__mode"
+        tabindex="-1"
         :class="{ 'is-active': active?.mode === 'rich' }"
         :aria-pressed="active?.mode === 'rich'"
         @click="setMode('rich')"
-        title="Modo Visual (Ctrl+E)"
+        title="Modo Visual (Ctrl+E / Alt+V)"
       >
         <Pencil :size="12" :stroke-width="1.75" />
         <span>{{ t('editor.mode.rich') }}</span>
@@ -87,10 +88,11 @@ function setMode(mode: 'rich' | 'markdown' | 'code') {
       <button
         type="button"
         class="statusbar__mode"
+        tabindex="-1"
         :class="{ 'is-active': active?.mode === 'markdown' }"
         :aria-pressed="active?.mode === 'markdown'"
         @click="setMode('markdown')"
-        title="Modo Markdown (Ctrl+M)"
+        title="Modo Markdown (Ctrl+M / Alt+M)"
       >
         <Code :size="12" :stroke-width="1.75" />
         <span>{{ t('editor.mode.markdown') }}</span>
@@ -98,10 +100,11 @@ function setMode(mode: 'rich' | 'markdown' | 'code') {
       <button
         type="button"
         class="statusbar__mode"
+        tabindex="-1"
         :class="{ 'is-active': active?.mode === 'code' }"
         :aria-pressed="active?.mode === 'code'"
         @click="setMode('code')"
-        title="Modo Code (Ctrl+K)"
+        title="Modo Code (Ctrl+K / Alt+C)"
       >
         <FileCode2 :size="12" :stroke-width="1.75" />
         <span>{{ t('editor.mode.code') }}</span>

@@ -32,8 +32,19 @@ function onContextRename(tab: Tab) {
 const editingId = ref<string | null>(null)
 const editingValue = ref('')
 const editingInput = ref<HTMLInputElement | null>(null)
+const tabsContainerRef = ref<HTMLDivElement | null>(null)
 
 let off: (() => void) | null = null
+
+function onTabsWheel(event: WheelEvent) {
+  const container = tabsContainerRef.value
+  if (!container) return
+  if (event.deltaY === 0) return
+  const max = container.scrollWidth - container.clientWidth
+  if (max <= 0) return
+  event.preventDefault()
+  container.scrollLeft += event.deltaY
+}
 
 onMounted(async () => {
   maximized.value = await window.prd.window.isMaximized()
@@ -132,7 +143,7 @@ function cancelRename() {
 
 <template>
   <header class="titlebar" :class="{ 'is-maximized': maximized }">
-    <div class="titlebar__tabs">
+    <div ref="tabsContainerRef" class="titlebar__tabs" @wheel="onTabsWheel">
       <div
         v-for="(tab, index) in tabs.tabs"
         :key="tab.id"
@@ -140,6 +151,7 @@ function cancelRename() {
         :class="{ 'is-active': tab.id === tabs.activeId, 'is-dirty': tabs.isDirty(tab), 'is-editing': editingId === tab.id, 'is-pinned': tab.pinned }"
         :draggable="editingId !== tab.id"
         :title="tab.filePath ?? tab.title"
+        tabindex="-1"
         @click="onSelect(tab)"
         @dblclick.stop="startRename(tab)"
         @mousedown="onMiddleClick($event, tab)"
@@ -168,12 +180,12 @@ function cancelRename() {
             <span v-if="tabs.isDirty(tab)" class="tab__dot" aria-hidden="true"></span>
             {{ tab.title }}
           </span>
-          <button class="tab__close" type="button" :aria-label="t('tab.close')" @click="onCloseTab($event, tab)">
+          <button class="tab__close" type="button" tabindex="-1" :aria-label="t('tab.close')" @click="onCloseTab($event, tab)">
             <X :size="12" :stroke-width="1.75" />
           </button>
         </template>
       </div>
-      <button class="titlebar__new" type="button" :aria-label="t('tab.new')" :title="t('tab.new') + ' (Ctrl+T)'" @click="tabs.newTab()">
+      <button class="titlebar__new" type="button" tabindex="-1" :aria-label="t('tab.new')" :title="t('tab.new') + ' (Ctrl+T)'" @click="tabs.newTab()">
         <Plus :size="14" :stroke-width="1.75" />
       </button>
     </div>
@@ -183,14 +195,14 @@ function cancelRename() {
     <SettingsMenu @rename-active="startRename($event)" />
 
     <div class="titlebar__controls">
-      <button class="titlebar__btn" type="button" :aria-label="t('window.minimize')" :title="t('window.minimize')" @click="onMinimize">
+      <button class="titlebar__btn" type="button" tabindex="-1" :aria-label="t('window.minimize')" :title="t('window.minimize')" @click="onMinimize">
         <Minus :size="14" :stroke-width="1.5" />
       </button>
-      <button class="titlebar__btn" type="button" :aria-label="maximized ? t('window.restore') : t('window.maximize')" :title="maximized ? t('window.restore') : t('window.maximize')" @click="onToggleMaximize">
+      <button class="titlebar__btn" type="button" tabindex="-1" :aria-label="maximized ? t('window.restore') : t('window.maximize')" :title="maximized ? t('window.restore') : t('window.maximize')" @click="onToggleMaximize">
         <Copy v-if="maximized" :size="12" :stroke-width="1.5" />
         <Square v-else :size="11" :stroke-width="1.5" />
       </button>
-      <button class="titlebar__btn titlebar__btn--close" type="button" :aria-label="t('window.close')" :title="t('window.close')" @click="onClose">
+      <button class="titlebar__btn titlebar__btn--close" type="button" tabindex="-1" :aria-label="t('window.close')" :title="t('window.close')" @click="onClose">
         <X :size="14" :stroke-width="1.5" />
       </button>
     </div>

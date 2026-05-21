@@ -744,6 +744,46 @@ function runGit(cwd: string, args: string[], timeoutMs = 1500): Promise<string> 
   })
 }
 
+interface DirEntry {
+  name: string
+  path: string
+  isDir: boolean
+  isHidden: boolean
+}
+
+ipcMain.handle(
+  'fs:read-dir',
+  async (_e, dirPath: string): Promise<{ ok: boolean; entries?: DirEntry[]; error?: string }> => {
+    try {
+      if (!dirPath) return { ok: false, error: 'Caminho vazio' }
+      const stat = await fs.stat(dirPath).catch(() => null)
+      if (!stat || !stat.isDirectory()) return { ok: false, error: 'Diretório inexistente' }
+      const items = await fs.readdir(dirPath, { withFileTypes: true })
+      const entries: DirEntry[] = items.map((d) => ({
+        name: d.name,
+        path: path.join(dirPath, d.name),
+        isDir: d.isDirectory(),
+        isHidden: d.name.startsWith('.')
+      }))
+      entries.sort((a, b) => {
+        if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
+        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+      })
+      return { ok: true, entries }
+    } catch (err) {
+      return { ok: false, error: (err as Error).message }
+    }
+  }
+)
+
+ipcMain.handle('fs:dirname', async (_e, p: string): Promise<string> => {
+  return path.dirname(p)
+})
+
+ipcMain.handle('fs:exists', async (_e, p: string): Promise<boolean> => {
+  return existsSync(p)
+})
+
 ipcMain.handle(
   'git:status',
   async (_e, filePath: string): Promise<{ branch: string | null; dirty: boolean; tracked: boolean } | null> => {

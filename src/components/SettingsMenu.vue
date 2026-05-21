@@ -19,7 +19,9 @@ import {
   PanelBottom,
   Power,
   KeyRound,
-  Sparkles
+  Sparkles,
+  PanelLeft,
+  Wand2
 } from '@lucide/vue'
 import AiPanel from './AiPanel.vue'
 import { useSettingsStore, type ThemePreference } from '@/stores/settings'
@@ -172,6 +174,7 @@ onUnmounted(() => {
       ref="triggerEl"
       class="settings__trigger"
       type="button"
+      tabindex="-1"
       :aria-label="t('menu.preferences')"
       :aria-expanded="open"
       :class="{ 'is-active': open }"
@@ -288,6 +291,17 @@ onUnmounted(() => {
           <ListOrdered :size="15" :stroke-width="1.75" />
           <span>{{ t('menu.lineNumbers') }}</span>
           <Check v-if="settings.showLineNumbers" class="settings__check" :size="14" />
+        </button>
+        <button class="settings__item" type="button" role="menuitemcheckbox" :aria-checked="settings.sidebarOpen" @click="settings.sidebarOpen = !settings.sidebarOpen">
+          <PanelLeft :size="15" :stroke-width="1.75" />
+          <span>{{ t('menu.sidebar') }}</span>
+          <span class="settings__hint">Alt+B</span>
+          <Check v-if="settings.sidebarOpen" class="settings__check" :size="14" />
+        </button>
+        <button class="settings__item" type="button" role="menuitemcheckbox" :aria-checked="settings.formatOnSave" @click="settings.formatOnSave = !settings.formatOnSave">
+          <Wand2 :size="15" :stroke-width="1.75" />
+          <span>{{ t('menu.formatOnSave') }}</span>
+          <Check v-if="settings.formatOnSave" class="settings__check" :size="14" />
         </button>
 
         <div class="settings__sep" role="separator"></div>
